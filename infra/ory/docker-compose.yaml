@@ -1,0 +1,107 @@
+services:
+  ory_postgres:
+    image: postgres:15
+    container_name: ory_postgres
+    environment:
+      - POSTGRES_USER=ory
+      - POSTGRES_PASSWORD=ory
+    ports:
+      - '5434:5432'
+    volumes:
+      - ory_pg:/var/lib/postgresql/data
+      - ./postgres/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - auth_net
+
+  kratos_migrate:
+    image: oryd/kratos:v1.1.0
+    environment:
+      - DSN=postgres://ory:ory@ory_postgres:5432/kratos_db?sslmode=disable&max_conns=20&max_idle_conns=4
+    volumes:
+      - ./kratos:/etc/config/kratos
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+    depends_on:
+      ory_postgres:
+        condition: service_started
+    networks:
+      - auth_net
+
+  kratos:
+    image: oryd/kratos:v1.1.0
+    container_name: kratos
+    ports:
+      - '4433:4433'
+      - '4434:4434'
+    environment:
+      - DSN=postgres://ory:ory@ory_postgres:5432/kratos_db?sslmode=disable&max_conns=20&max_idle_conns=4
+    command: serve -c /etc/config/kratos/kratos.yml --dev
+    volumes:
+      - ./kratos:/etc/config/kratos
+    depends_on:
+      kratos_migrate:
+        condition: service_completed_successfully
+    networks:
+      - auth_net
+
+  hydra_migrate:
+    image: oryd/hydra:v2.2.0
+    environment:
+      - DSN=postgres://ory:ory@ory_postgres:5432/hydra_db?sslmode=disable&max_conns=20&max_idle_conns=4
+      - SECRETS_SYSTEM=you_must_set_a_secret_with_at_least_32_characters_for_hydra_to_work
+    command: migrate sql -e --yes
+    depends_on:
+      ory_postgres:
+        condition: service_started
+    networks:
+      - auth_net
+
+  hydra:
+    image: oryd/hydra:v2.2.0
+    container_name: hydra
+    ports:
+      - '4444:4444'
+      - '4445:4445'
+    environment:
+      - DSN=postgres://ory:ory@ory_postgres:5432/hydra_db?sslmode=disable&max_conns=20&max_idle_conns=4
+      - SECRETS_SYSTEM=you_must_set_a_secret_with_at_least_32_characters_for_hydra_to_work
+      - URLS_SELF_ISSUER=http://localhost:4444
+      - URLS_LOGIN=http://localhost:3000/login
+      - URLS_CONSENT=http://localhost:3000/consent
+      - SERVE_PUBLIC_CORS_ENABLED=true
+      - "SERVE_PUBLIC_CORS_ALLOWED_ORIGINS=http://localhost:4200"
+    command: serve all --dev
+    depends_on:
+      hydra_migrate:
+        condition: service_completed_successfully
+    networks:
+      - auth_net
+
+  ory_ui:
+    image: oryd/kratos-selfservice-ui-node:v1.1.0
+    container_name: ory_ui
+    ports:
+      - '3000:3000'
+    environment:
+      - PORT=3000
+      - KRATOS_PUBLIC_URL=http://kratos:4433
+      - KRATOS_BROWSER_URL=http://localhost:4433
+      - HYDRA_ADMIN_URL=http://hydra:4445
+      - COOKIE_SECRET=seu_segredo_de_cookie_longo_123
+      - CSRF_COOKIE_NAME=ory_ui_csrf_cookie
+      - CSRF_COOKIE_SECRET=seu_segredo_csrf_muito_longo_456
+      - OAUTH2_PROVIDER_URL=http://hydra:4445
+    depends_on:
+      kratos:
+        condition: service_started
+      hydra:
+        condition: service_started
+    networks:
+      - auth_net
+
+networks:
+  auth_net:
+    name: auth_net
+    external: true
+
+volumes:
+  ory_pg:

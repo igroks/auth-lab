@@ -1,0 +1,52 @@
+version: v1.1.0
+dsn: postgres://ory:ory@ory_postgres:5432/kratos_db?sslmode=disable
+
+oauth2_provider:
+  url: http://hydra:4445
+
+serve:
+  public:
+    base_url: http://localhost:4433/
+  admin:
+    base_url: http://kratos:4434/
+
+courier:
+  smtp:
+    connection_uri: smtp://test:test@localhost:1025/?disable_starttls=true
+
+selfservice:
+  default_browser_return_url: http://localhost:3000/
+  allowed_return_urls:
+    - http://localhost:3000/
+    - http://localhost:4200/
+    - http://localhost:4200/callback
+
+  methods:
+    password:
+      enabled: true
+
+  flows:
+    error:
+      ui_url: http://localhost:3000/error
+    settings:
+      ui_url: http://localhost:3000/settings
+      privileged_session_max_age: 15m
+    logout:
+      after:
+        default_browser_return_url: http://localhost:3000/login
+    login:
+      ui_url: http://localhost:3000/login
+      lifespan: 10m
+    registration:
+      lifespan: 10m
+      ui_url: http://localhost:3000/registration
+      after:
+        password:
+          hooks:
+            - hook: session
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///etc/config/kratos/identity.schema.json

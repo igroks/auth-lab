@@ -1,0 +1,19 @@
+services:
+  auth_lab_frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: auth_lab_frontend
+    working_dir: /app/
+    volumes:
+      - ./:/app
+    command: sh -c "npm install && npm run start"
+    ports:
+      - "4200:4200"
+    networks:
+      - auth_net
+
+networks:
+  auth_net:
+    name: auth_net
+    external: true

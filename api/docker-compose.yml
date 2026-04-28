@@ -1,0 +1,56 @@
+services:
+  auth_lab_postgres:
+    image: postgres:15-alpine
+    container_name: auth_lab_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: auth_lab
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_lab_pg:/var/lib/postgresql/data
+      - ./sql/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auth_net
+
+  auth_lab_api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: auth_lab_api
+    ports:
+      - "8081:8080"
+    environment:
+      DB_HOST: auth_lab_postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: auth_lab
+      PORT: 8080
+      # AUTH_PROVIDER: "keycloak"
+      # AUTH_JWKS_URL: "http://keycloak:8080/realms/acme/protocol/openid-connect/certs"
+      # AUTH_PROVIDER: "zitadel"
+      # AUTH_JWKS_URL: "http://zitadel-api:8080/oauth/v2/keys"
+      AUTH_PROVIDER: "ory"
+      AUTH_JWKS_URL: "http://hydra:4444/.well-known/jwks.json"
+
+    volumes:
+      - .:/app
+    depends_on:
+      auth_lab_postgres:
+        condition: service_healthy
+    networks:
+      - auth_net
+
+networks:
+  auth_net:
+    name: auth_net
+
+volumes:
+  auth_lab_pg:
