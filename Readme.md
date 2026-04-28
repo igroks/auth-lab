@@ -1,5 +1,3 @@
-<div align="center">
-
 # 🔐 Auth Lab
 
 **A practical playground for comparing Identity & Access Management solutions**  
@@ -9,8 +7,6 @@ Test Keycloak, Zitadel, and Ory (Hydra + Kratos) against a real Go API and Angul
 [![Angular](https://img.shields.io/badge/Angular-17-DD0031?style=flat-square&logo=angular)](https://angular.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker)](https://docs.docker.com/compose/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-
-</div>
 
 ---
 
@@ -253,15 +249,3 @@ frontend/src/app/core/auth/
 ```
 
 ---
-
-## 🤝 Contributing
-
-This is a learning and evaluation project. Feel free to open issues or PRs to add new providers, fix configurations, or improve documentation.
-
----
-
-<div align="center">
-
-Made with ☕ and too many OAuth2 redirect loops.
-
-</div>
